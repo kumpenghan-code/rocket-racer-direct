@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101619">
+<meta name="referrer" content="no-referrer">
+<title>Rocket Racer Direct</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./controller.js"></script>
+</head>
+<body>
+<main>
+<header><p class="brand">ROCKET RACER</p><h1>Tilt controller</h1></header>
+<p id="status" class="status" role="status">Open the pairing link from Rocket Racer Direct in Hi Rokid.</p>
+<section id="manual">
+<label for="pair-link">Pairing link from Hi Rokid</label>
+<input id="pair-link" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste link">
+<button id="pair">Pair glasses</button>
+</section>
+<section id="scan" hidden>
+<canvas id="qr" role="img" aria-label="Pairing QR code for your Rokid glasses"></canvas>
+<p>On the glasses, tap <strong>Scan phone QR</strong> and look at the whole square.</p>
+<button id="cancel" class="secondary">Cancel pairing</button>
+</section>
+<section id="drive" hidden>
+<div id="meter" aria-label="Steering position"><i></i></div>
+<p class="stance">Hold your phone comfortably and tilt left or right.</p>
+<button id="motion">Enable tilt</button>
+<button id="center" class="secondary" hidden>Recenter</button>
+<button id="pause" class="secondary" hidden>Pause</button>
+<button id="disconnect" class="quiet">Disconnect</button>
+</section>
+</main>
+</body>
+</html>

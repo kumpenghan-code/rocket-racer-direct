@@ -1,0 +1,24 @@
+:root{color-scheme:dark;background:#101619;color:#f6f5ee;font-family:system-ui,sans-serif;--lime:#daff76;--muted:#bec7be}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 25% 0%,#263421 0%,#151d1d 37%,#101619 75%)}
+main{width:min(100%,33rem);margin:auto;padding:max(1.5rem,env(safe-area-inset-top)) max(1.2rem,env(safe-area-inset-right)) max(1.3rem,env(safe-area-inset-bottom)) max(1.2rem,env(safe-area-inset-left))}
+.brand{font-size:.85rem;letter-spacing:.17em;font-weight:850;color:var(--lime);margin:0 0 .5rem}
+h1{margin:0;line-height:1.02;font-size:clamp(2.2rem,8vw,3.8rem);font-weight:880;letter-spacing:-.06em}
+.status{margin:1.2rem 0;min-height:2.6rem;font-size:1.05rem;line-height:1.45}
+section{display:grid;gap:.65rem}
+section p{color:var(--muted);line-height:1.5;margin:.2rem 0 .45rem}
+label{font-size:.92rem;color:var(--muted)}
+input,button{font:inherit;min-height:3.1rem;border-radius:.65rem}
+input{width:100%;min-width:0;padding:.7rem .85rem;border:1px solid #596858;background:#151c1d;color:inherit}
+button{touch-action:manipulation;cursor:pointer;border:1px solid transparent;background:var(--lime);color:#18210e;font-weight:800;padding:.7rem 1rem}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}
+button.secondary{background:#24302a;border-color:#4e5d4c;color:inherit}
+button.quiet{background:transparent;color:var(--muted);min-height:2.6rem}
+#scan{text-align:center}
+canvas{display:block;margin:auto;width:min(100%,22rem,60dvh);height:auto;image-rendering:pixelated;border-radius:.3rem}
+#meter{--steer:0;position:relative;min-height:2.25rem;border:1px solid #4d5d4d;border-radius:1rem;background:linear-gradient(90deg,#182922,#27372c,#182922);overflow:hidden}
+#meter::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px solid #829283}
+#meter i{position:absolute;top:50%;left:calc(50% + var(--steer)*45%);width:.92rem;height:.92rem;border-radius:50%;background:var(--lime);transform:translate(-50%,-50%)}
+@media (orientation:landscape) and (max-height:500px){main{padding-top:max(.65rem,env(safe-area-inset-top));width:min(100%,41rem)}h1{font-size:2.2rem}.status{margin:.65rem 0;min-height:0}#drive{grid-template-columns:repeat(3,1fr)}#meter,.stance{grid-column:1/-1}}

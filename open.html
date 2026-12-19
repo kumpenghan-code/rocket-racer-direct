@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101619">
+<meta name="referrer" content="no-referrer">
+<title>Open Rocket Racer</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./open.js"></script>
+</head>
+<body>
+<main>
+<header><p class="brand">ROCKET RACER</p><h1>Open the controller</h1></header>
+<p class="status">Copy the pairing link from Hi Rokid and paste it here to carry it into Safari.</p>
+<section>
+<label for="launcher-link">Pairing link from Hi Rokid</label>
+<input id="launcher-link" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste pairing link">
+<button id="launcher-open">Open controller</button>
+<button id="launcher-share" class="secondary" hidden>Share link</button>
+<button id="launcher-copy" class="secondary">Copy link</button>
+<p id="launcher-status" role="status"></p>
+</section>
+</main>
+</body>
+</html>
