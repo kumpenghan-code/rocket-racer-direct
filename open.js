@@ -17,6 +17,7 @@ function requestedLink(){
  try {parseSignal(decodeURIComponent(url.hash.slice(6)),'offer');}
  catch {throw Error('This pairing link is incomplete. Copy it again from Hi Rokid.');}
  const destination=new URL(controller);
+ if(url.searchParams.get('qr')==='2') destination.searchParams.set('qr','2');
  destination.hash=url.hash;
  return destination.href;
 }
@@ -56,7 +57,8 @@ if(typeof navigator.share==='function'){
  });
 }
 if(location.hash.startsWith('#pair=')){
- field.value=controller.href+location.hash;
+ const options=new URLSearchParams(location.search);
+ field.value=controller.href+(options.get('qr')==='2'?'?qr=2':'')+location.hash;
  history.replaceState(null,'',location.pathname+location.search);
  status('Pairing link ready. Open it or copy it into Safari.');
 }

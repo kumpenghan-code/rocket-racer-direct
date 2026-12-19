@@ -1,14 +1,16 @@
 import qrcode from './qrcode.mjs';
 import {channelName,gatherDescription,pairingSignal,parseSignal,pairingLifetime,inputLifetime,steeringInterval,tiltReading} from './peer.js';
+import {makeAnswerCodes} from './qr-answer.js';
 
 const get=id=>document.getElementById(id);
 let peer, channel, pairingTimer, sending, wakeLock;
-let enabled=false, permissionCheck=false, shown='manual', neutral=null, priorAngle=null;
+let enabled=false, permissionCheck=false, neutral=null, priorAngle=null;
 let sensorValue=0, sensorAt=0, seq=0, ackAt=0, ackSequence=0;
+let qrCodes=[], qrIndex=0, compactQR=false;
 const status=message=>{if(get('status').textContent!==message) get('status').textContent=message;};
 
 function show(panel) {
- shown=panel;
+ document.body.classList.toggle('show-qr',panel==='scan');
  for (const id of ['manual','scan','drive']) get(id).hidden=id!==panel;
 }
 
@@ -43,9 +45,10 @@ function endPair(message) {
  if(message) status(message);
 }
 
-function drawQR(raw) {
+function showQR(index) {
+ qrIndex=index;
  const code=qrcode(0,'M');
- code.addData(raw,'Byte');
+ code.addData(qrCodes[qrIndex],compactQR?'Alphanumeric':'Byte');
  code.make();
  const canvas=get('qr'), size=code.getModuleCount(), module=6, quiet=4;
  canvas.width=canvas.height=(size+quiet*2)*module;
@@ -56,6 +59,15 @@ function drawQR(raw) {
  for(let row=0;row<size;row++) for(let col=0;col<size;col++) {
   if(code.isDark(row,col)) ctx.fillRect((col+quiet)*module,(row+quiet)*module,module,module);
  }
+ const multiple=qrCodes.length>1;
+ get('qr-paging').hidden=!multiple;
+ get('qr-prev').disabled=qrIndex===0;
+ get('qr-next').disabled=qrIndex===qrCodes.length-1;
+ get('qr-step').textContent=multiple ? 'Code '+(qrIndex+1)+' of '+qrCodes.length : 'Pairing QR';
+ get('qr-guide').textContent=multiple
+  ? 'Tap Scan Phone QR on the glasses. When the glasses ask for the next code, tap Next code here.'
+  : 'Tap Scan Phone QR on the glasses and look at the whole square.';
+ canvas.setAttribute('aria-label',get('qr-step').textContent+' for your Rokid glasses');
 }
 
 async function pair(link) {
@@ -97,7 +109,9 @@ async function pair(link) {
   await active.setRemoteDescription(description);
   const answer=await gatherDescription(active,await active.createAnswer());
   if(peer!==active) return;
-  drawQR(pairingSignal(id,answer));
+  compactQR=url.searchParams.get('qr')==='2';
+  qrCodes=compactQR ? makeAnswerCodes(id,answer) : [pairingSignal(id,answer)];
+  showQR(0);
   show('scan');
   status('Show this QR to the glasses.');
  } catch(error) {
@@ -152,6 +166,8 @@ async function enableTilt() {
 
 get('pair').onclick=()=>{if(!peer) pair(get('pair-link').value.trim());};
 get('cancel').onclick=()=>endPair('Pairing cancelled. Open a new link from the glasses.');
+get('qr-prev').onclick=()=>{if(qrIndex>0) showQR(qrIndex-1);};
+get('qr-next').onclick=()=>{if(qrIndex+1<qrCodes.length) showQR(qrIndex+1);};
 get('disconnect').onclick=()=>endPair('Disconnected. Open a new link from the glasses.');
 get('motion').onclick=enableTilt;
 get('center').onclick=()=>{neutral=null;};

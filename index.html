@@ -19,8 +19,13 @@
 <button id="pair">Pair glasses</button>
 </section>
 <section id="scan" hidden>
+<h2 id="qr-step" aria-live="polite">Pairing QR</h2>
 <canvas id="qr" role="img" aria-label="Pairing QR code for your Rokid glasses"></canvas>
-<p>On the glasses, tap <strong>Scan phone QR</strong> and look at the whole square.</p>
+<p id="qr-guide">On the glasses, tap <strong>Scan phone QR</strong> and look at the whole square.</p>
+<div id="qr-paging" hidden>
+<button id="qr-prev" class="secondary">Previous code</button>
+<button id="qr-next">Next code</button>
+</div>
 <button id="cancel" class="secondary">Cancel pairing</button>
 </section>
 <section id="drive" hidden>
