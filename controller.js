@@ -1,6 +1,7 @@
 import qrcode from './qrcode.mjs';
-import {channelName,gatherDescription,pairingSignal,parseSignal,pairingLifetime,inputLifetime,steeringInterval,tiltReading} from './peer.js';
+import {channelName,gatherDescription,newPairId,pairingSignal,parseSignal,pairingLifetime,inputLifetime,steeringInterval,tiltReading} from './peer.js';
 import {makeAnswerCodes} from './qr-answer.js';
+import {postPairCode} from './code-pair.js';
 
 const get=id=>document.getElementById(id);
 let peer, channel, pairingTimer, sending, wakeLock;
@@ -70,16 +71,22 @@ function showQR(index) {
  canvas.setAttribute('aria-label',get('qr-step').textContent+' for your Rokid glasses');
 }
 
-async function pair(link) {
+async function pair(value) {
  let active;
+ const number=value.trim().replace(/[\s-]/g,'');
+ const code=/^[0-9]{6}$/.test(number) ? number : '';
  try {
   if(!isSecureContext || typeof RTCPeerConnection!=='function') throw Error('Open this HTTPS page in Safari on your iPhone.');
-  const url=new URL(link);
-  if(url.origin!==location.origin || !url.hash.startsWith('#pair=')) throw Error('Paste the complete pairing link from Hi Rokid.');
-  const {id,description}=parseSignal(decodeURIComponent(url.hash.slice(6)),'offer');
+  let url;
+  if(!code) {
+   try {url=new URL(value);} catch { /* The input may be a mistyped code. */ }
+  }
+  if(!code && (url?.origin!==location.origin || !url.hash.startsWith('#pair='))) {
+   throw Error('Enter the six-digit code shown on the glasses.');
+  }
   endPair();
   get('pair').disabled=true;
-  status('Preparing your pairing QR…');
+  status(code ? 'Checking your code…' : 'Preparing your pairing QR…');
   active=new RTCPeerConnection({iceServers:[]});
   peer=active;
   active.ondatachannel=({channel:incoming})=>{
@@ -98,24 +105,36 @@ async function pair(link) {
     const received=Number(match[1]);
     if(received>ackSequence && received<=seq) {ackSequence=received;ackAt=performance.now();}
    };
-   incoming.onclose=()=>{if(peer===active) endPair('Glasses disconnected. Open a new pairing link from Hi Rokid.');};
+   incoming.onclose=()=>{if(peer===active) endPair('Glasses disconnected. Get a new code on the glasses.');};
   };
   active.onconnectionstatechange=()=>{
    if(peer===active && ['failed','closed'].includes(active.connectionState)) {
-    endPair('Wi-Fi pairing failed. Check that both devices are on the same Wi-Fi and open a new link.');
+    endPair('Wi-Fi pairing failed. Check that both devices are on the same Wi-Fi and get a new code.');
    }
   };
-  pairingTimer=setTimeout(()=>{if(peer===active) endPair('Pairing expired. Send a fresh link from the glasses.');},pairingLifetime);
+  pairingTimer=setTimeout(()=>{if(peer===active) endPair('Pairing expired. Get a new code on the glasses.');},code ? 30_000 : pairingLifetime);
+  const token=code ? newPairId()+newPairId().slice(0,8) : '';
+  const offer=code ? (await postPairCode('join',{code,token})).offer : decodeURIComponent(url.hash.slice(6));
+  if(peer!==active) return;
+  const {id,description}=parseSignal(offer,'offer');
   await active.setRemoteDescription(description);
   const answer=await gatherDescription(active,await active.createAnswer());
   if(peer!==active) return;
+  if(code) {
+   await postPairCode('answer',{code,token,answer:pairingSignal(id,answer)});
+   if(peer===active && channel?.readyState!=='open') status('Connecting to the glasses over Wi-Fi…');
+   return;
+  }
   compactQR=url.searchParams.get('qr')==='2';
   qrCodes=compactQR ? makeAnswerCodes(id,answer) : [pairingSignal(id,answer)];
   showQR(0);
   show('scan');
   status('Show this QR to the glasses.');
  } catch(error) {
-  if(!active || peer===active) endPair(error.message || 'Pairing could not start.');
+  if((!active || peer===active) && channel?.readyState!=='open') {
+   endPair(error.message || 'Pairing could not start.');
+   if(code) get('pair-link').value=code;
+  }
  }
 }
 
@@ -165,10 +184,11 @@ async function enableTilt() {
 }
 
 get('pair').onclick=()=>{if(!peer) pair(get('pair-link').value.trim());};
+get('pair-link').addEventListener('keydown',event=>{if(event.key==='Enter') get('pair').click();});
 get('cancel').onclick=()=>endPair('Pairing cancelled. Open a new link from the glasses.');
 get('qr-prev').onclick=()=>{if(qrIndex>0) showQR(qrIndex-1);};
 get('qr-next').onclick=()=>{if(qrIndex+1<qrCodes.length) showQR(qrIndex+1);};
-get('disconnect').onclick=()=>endPair('Disconnected. Open a new link from the glasses.');
+get('disconnect').onclick=()=>endPair('Disconnected. Get a new code on the glasses.');
 get('motion').onclick=enableTilt;
 get('center').onclick=()=>{neutral=null;};
 get('pause').onclick=()=>stopMotion('Paused. Tap Enable tilt to resume.');
