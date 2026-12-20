@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#101619">
 <meta name="referrer" content="no-referrer">
 <title>Rocket Racer Direct</title>
-<link rel="stylesheet" href="./style.css?v=0.1.5">
-<script type="module" src="./controller.js?v=0.1.5"></script>
+<link rel="stylesheet" href="./style.css?v=0.1.6">
+<script type="module" src="./controller.js?v=0.1.6"></script>
 </head>
 <body>
 <main>
@@ -37,7 +37,7 @@
 <div id="wheel" class="wheel" aria-label="Steering wheel" role="group">
 <span class="grip grip-left" aria-hidden="true"></span>
 <span class="grip grip-right" aria-hidden="true"></span>
-<button id="drift" class="drive-button" disabled>Drift</button>
+<span class="paddle" aria-hidden="true">⌃</span>
 <div class="wheel-center">
 <div id="gauges" class="gauges" hidden>
 <div class="speed"><span id="speed">0</span> <span class="unit">km/h</span></div>
@@ -49,7 +49,7 @@
 <button id="pause" class="secondary" hidden>Pause</button>
 </div>
 </div>
-<button id="boost" class="drive-button" disabled>Boost</button>
+<span class="paddle" aria-hidden="true">⌃</span>
 </div>
 </div>
 <button id="disconnect" class="quiet">Disconnect</button>

@@ -9,8 +9,7 @@ let enabled=false, permissionCheck=false, neutral=null, priorAngle=null;
 let sensorValue=0, sensorAt=0, seq=0, ackAt=0, ackSequence=0;
 let qrCodes=[], qrIndex=0, compactQR=false;
 const landscape=matchMedia('(orientation: landscape)');
-const driveButtons=[get('boost'),get('drift')];
-const held=new Map();
+let swipe=null, boostUntil=0;
 let wheelSupported=false;
 const status=message=>{if(get('status').textContent!==message) get('status').textContent=message;};
 
@@ -20,16 +19,10 @@ function show(panel) {
  for (const id of ['manual','scan','drive']) get(id).hidden=id!==panel;
 }
 
-function updateDriveButtons() {
- for(const button of driveButtons) {
-  button.disabled=!enabled || !wheelSupported;
-  button.classList.toggle('held',held.has(button));
- }
-}
-
-function resetButtons() {
- held.clear();
- updateDriveButtons();
+function resetSwipe() {
+ swipe=null;
+ boostUntil=0;
+ get('wheel').classList.remove('boosting');
 }
 
 function stopMotion(message) {
@@ -45,7 +38,7 @@ function stopMotion(message) {
  get('motion').hidden=false;
  get('center').hidden=get('pause').hidden=true;
  get('wheel').style.setProperty('--turn','0deg');
- resetButtons();
+ resetSwipe();
  if(wasEnabled && channel?.readyState==='open') channel.send('P:'+seq);
  if(message) status(message);
 }
@@ -124,10 +117,7 @@ async function pair(value) {
     if(peer!==active || !enabled || typeof data!=='string') return;
     const telemetry=/^F:([0-9]{1,3}):([0-9]{1,3})$/.exec(data);
     if(telemetry && Number(telemetry[2])<=100) {
-     if(!wheelSupported) {
-      wheelSupported=true;
-      updateDriveButtons();
-     }
+     wheelSupported=true;
      get('speed').textContent=telemetry[1];
      get('charge').value=Number(telemetry[2]);
      get('gauges').hidden=false;
@@ -194,7 +184,6 @@ async function enableTilt() {
     await DeviceOrientationEvent.requestPermission()!=='granted') throw Error('Allow motion access in Safari to steer.');
   if(active!==channel || document.hidden || !landscape.matches) return;
   enabled=true;
-  updateDriveButtons();
   neutral=null;
   sensorAt=0;
   ackAt=0;
@@ -208,14 +197,15 @@ async function enableTilt() {
   }).catch(()=>{});
   sending=setInterval(()=>{
    const now=performance.now();
-   if(!sensorAt || now-sensorAt>inputLifetime) {resetButtons();status('Waiting for phone motion…');return;}
+   if(!sensorAt || now-sensorAt>inputLifetime) {resetSwipe();status('Waiting for phone motion…');return;}
    if(active.readyState!=='open') return;
    if(active.bufferedAmount<1024) {
-    const flags=Number(held.has(get('boost')))+2*Number(held.has(get('drift')));
+    const boosting=now<boostUntil;
+    get('wheel').classList.toggle('boosting',boosting);
     const steer='S:'+(++seq)+':'+Math.round(sensorValue*1000);
-    active.send(flags ? steer+':'+flags : steer);
+    active.send(boosting ? steer+':1' : steer);
    }
-   status(ackAt && now-ackAt<1100 ? 'Steering live' : 'Waiting for the race…');
+   status(ackAt && now-ackAt<1100 ? 'Swipe up to boost · Lean into a turn to drift' : 'Waiting for the race…');
   },steeringInterval);
  } catch(error) {status(error.message || 'Motion access could not start.');}
  finally {permissionCheck=false;get('motion').disabled=false;}
@@ -230,41 +220,30 @@ get('disconnect').onclick=()=>endPair('Disconnected. Get a new code on the glass
 get('motion').onclick=enableTilt;
 get('center').onclick=()=>{neutral=null;};
 get('pause').onclick=()=>stopMotion('Paused. Tap Enable tilt to resume.');
-for(const button of driveButtons) {
- const hold=id=>{
-  if(button.disabled || held.has(button)) return false;
-  held.set(button,id);
-  updateDriveButtons();
-  return true;
- };
- const release=id=>{
-  if(held.get(button)!==id) return;
-  held.delete(button);
-  updateDriveButtons();
- };
- button.addEventListener('pointerdown',event=>{
-  if(event.button===0 && hold(event.pointerId)) {
-   event.preventDefault();
-   button.setPointerCapture(event.pointerId);
-  }
- });
- for(const eventName of ['pointerup','pointercancel','lostpointercapture']) {
-  button.addEventListener(eventName,event=>release(event.pointerId));
+const cockpit=document.querySelector('.cockpit');
+cockpit.addEventListener('pointerdown',event=>{
+ if(!enabled || !wheelSupported || !event.isPrimary || event.button!==0 || event.target.closest('button')) return;
+ cockpit.setPointerCapture(event.pointerId);
+ swipe={id:event.pointerId,x:event.clientX,y:event.clientY,time:performance.now()};
+});
+cockpit.addEventListener('pointermove',event=>{
+ if(swipe?.id!==event.pointerId) return;
+ const up=swipe.y-event.clientY;
+ const across=Math.abs(swipe.x-event.clientX);
+ const now=performance.now();
+ if(now-swipe.time>600 || across>60) {swipe=null;return;}
+ if(up>=44 && up>across*1.4) {
+  if(now>=boostUntil && get('charge').value>0) boostUntil=now+1100;
+  swipe=null;
  }
- const keyboardButton=event=>event.key===' ' || event.key==='Enter';
- button.addEventListener('keydown',event=>{
-  if(keyboardButton(event)) {event.preventDefault();if(!event.repeat) hold(event.key);}
- });
- button.addEventListener('keyup',event=>{
-  if(keyboardButton(event)) {event.preventDefault();release(event.key);}
- });
- button.addEventListener('blur',()=>{if(typeof held.get(button)==='string') release(held.get(button));});
- button.addEventListener('contextmenu',event=>event.preventDefault());
+});
+for(const type of ['pointerup','pointercancel','lostpointercapture']) {
+ cockpit.addEventListener(type,event=>{if(swipe?.id===event.pointerId) swipe=null;});
 }
 landscape.addEventListener('change',()=>{
  if(!landscape.matches && enabled) stopMotion('Glasses connected');
 });
-window.addEventListener('blur',resetButtons);
+window.addEventListener('blur',resetSwipe);
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden && enabled) stopMotion('Paused. Tap Enable tilt to resume.');
 });

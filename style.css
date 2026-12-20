@@ -123,29 +123,14 @@ canvas{display:block;margin:auto;width:min(100%,29rem,69dvh);height:auto;image-r
  }
  .grip-left { left: 0; transform: rotate(-9deg); }
  .grip-right { right: 0; transform: rotate(9deg); }
- .drive-button {
+ .cockpit { touch-action: none; -webkit-touch-callout: none; }
+ .paddle {
   justify-self: center;
-  width: 100%;
-  max-width: 7rem;
-  min-height: 3.5rem;
-  padding: .4rem .25rem;
-  border: 1px solid #7a8a8d;
-  border-radius: 1rem;
-  color: #f3f6f7;
-  font-size: clamp(.95rem, 2.7vw, 1.25rem);
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: .035em;
-  box-shadow: 0 .25rem 0 #070a0a, inset 0 1px #ffffff4d;
-  touch-action: none;
-  -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
+  font: 700 2rem/1 system-ui;
+  color: #95a0a2;
+  text-shadow: 0 2px 2px #000;
  }
- #drift { background: linear-gradient(#70423a, #452421); border-color: #ba7565; }
- #boost { background: linear-gradient(#556d29, #2d4116); border-color: #afce65; }
- .drive-button.held { transform: translateY(2px); box-shadow: inset 0 .2rem .5rem #0506079c; }
- #drift.held { background: #b5523e; }
- #boost.held { background: var(--lime); color: #18210e; }
+ .boosting .paddle { color: var(--lime); text-shadow: 0 0 12px var(--lime); }
  .wheel-center {
   align-self: center;
   display: grid;
