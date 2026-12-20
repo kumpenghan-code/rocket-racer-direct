@@ -16,6 +16,24 @@ button:disabled{opacity:.55;cursor:default}
 button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}
 button.secondary{background:#24302a;border-color:#4e5d4c;color:inherit}
 button.quiet{background:transparent;color:var(--muted);min-height:2.6rem}
+#handoff {
+ margin-top: 1rem;
+ grid-template-columns: 1fr auto;
+ padding-bottom: 1.1rem;
+ border-bottom: 1px solid #445044;
+}
+#handoff p { grid-column: 1/-1; overflow-wrap: anywhere; }
+#safari {
+ display: grid;
+ place-items: center;
+ color: #18210e;
+ background: var(--lime);
+ border-radius: .65rem;
+ font-weight: 800;
+ text-decoration: none;
+ padding: .65rem;
+}
+#handoff:not([hidden]) ~ #manual #pair { background: #24302a; color: inherit; border-color: #4e5d4c; }
 #scan{text-align:center}
 .show-qr header,.show-qr .status{display:none}
 .show-qr main{padding-left:max(.65rem,env(safe-area-inset-left));padding-right:max(.65rem,env(safe-area-inset-right))}

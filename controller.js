@@ -13,7 +13,26 @@ let swipe=null, boostUntil=0;
 let wheelSupported=false;
 const status=message=>{if(get('status').textContent!==message) get('status').textContent=message;};
 
+const safariLaunch=new URLSearchParams(location.search).get('safari')==='1';
+const handoff=get('handoff');
+handoff.hidden=safariLaunch;
+function handoffNote(message) {
+ get('copy-note').hidden=false;
+ get('copy-note').textContent=message;
+}
+get('safari').onclick=()=>handoffNote('Still here? Tap Copy link, then paste it into Safari.');
+get('copy-url').onclick=async()=>{
+ const url=get('safari').getAttribute('href').replace(/^x-safari-/, '');
+ try {
+  await navigator.clipboard.writeText(url);
+  handoffNote('Copied. Paste the link into Safari.');
+ } catch {
+  handoffNote('Touch and hold to copy this link for Safari. '+url);
+ }
+};
+
 function show(panel) {
+ handoff.hidden=panel!=='manual' || safariLaunch;
  document.body.classList.toggle('show-qr',panel==='scan');
  document.body.classList.toggle('show-drive',panel==='drive');
  for (const id of ['manual','scan','drive']) get(id).hidden=id!==panel;
@@ -208,7 +227,11 @@ async function enableTilt() {
    }
    status(ackAt && now-ackAt<1100 ? 'Swipe up to boost · Lean into a turn to drift' : 'Waiting for the race…');
   },steeringInterval);
- } catch(error) {status(error.message || 'Motion access could not start.');}
+ } catch(error) {
+  if(active!==channel) return;
+  if(safariLaunch) status('Allow motion access in Safari, then tap Enable tilt.');
+  else endPair('Motion unavailable. Open in Safari and get a fresh pairing code on the glasses.');
+ }
  finally {permissionCheck=false;get('motion').disabled=false;}
 }
 

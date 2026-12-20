@@ -6,12 +6,18 @@
 <meta name="theme-color" content="#101619">
 <meta name="referrer" content="no-referrer">
 <title>Rocket Racer Direct</title>
-<link rel="stylesheet" href="./style.css?v=0.1.7">
-<script type="module" src="./controller.js?v=0.1.7"></script>
+<link rel="stylesheet" href="./style.css?v=0.1.8">
+<script type="module" src="./controller.js?v=0.1.8"></script>
 </head>
 <body>
 <main>
 <header><p class="brand">ROCKET RACER</p><h1>Tilt controller</h1></header>
+<section id="handoff" aria-label="Safari controller">
+<p>Using Hi Rokid? Open Safari before pairing to allow motion access.</p>
+<a id="safari" href="x-safari-https://kumpenghan-code.github.io/rocket-racer-direct/?safari=1">Open in Safari ↗</a>
+<button class="secondary" id="copy-url">Copy link</button>
+<p id="copy-note" role="status" hidden></p>
+</section>
 <p id="status" class="status" role="status">Tap Get Pairing Code on the glasses, then enter the six digits.</p>
 <section id="manual">
 <label for="pair-link">Pairing code</label>
