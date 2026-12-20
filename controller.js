@@ -162,7 +162,8 @@ async function pair(value) {
 }
 
 function measure(event) {
- const angle=screen.orientation?.angle ?? window.orientation ?? 0;
+ // In a portrait webview the wheel is rotated clockwise, with the camera on the left.
+ const angle=landscape.matches ? (screen.orientation?.angle || window.orientation || 90) : 90;
  const raw=tiltReading(event.beta,event.gamma,angle);
  if(raw===null) return;
  if(neutral===null || angle!==priorAngle) neutral=raw;
@@ -174,7 +175,7 @@ function measure(event) {
 }
 
 async function enableTilt() {
- if(permissionCheck || enabled || !landscape.matches || channel?.readyState!=='open') return;
+ if(permissionCheck || enabled || channel?.readyState!=='open') return;
  const active=channel;
  permissionCheck=true;
  get('motion').disabled=true;
@@ -182,7 +183,7 @@ async function enableTilt() {
   if(!window.DeviceOrientationEvent) throw Error('Open the controller in Safari on an iPhone with motion sensors.');
   if(typeof DeviceOrientationEvent.requestPermission==='function' &&
     await DeviceOrientationEvent.requestPermission()!=='granted') throw Error('Allow motion access in Safari to steer.');
-  if(active!==channel || document.hidden || !landscape.matches) return;
+  if(active!==channel || document.hidden) return;
   enabled=true;
   neutral=null;
   sensorAt=0;
@@ -228,8 +229,10 @@ cockpit.addEventListener('pointerdown',event=>{
 });
 cockpit.addEventListener('pointermove',event=>{
  if(swipe?.id!==event.pointerId) return;
- const up=swipe.y-event.clientY;
- const across=Math.abs(swipe.x-event.clientX);
+ const dx=event.clientX-swipe.x;
+ const dy=event.clientY-swipe.y;
+ const up=landscape.matches ? -dy : dx;
+ const across=Math.abs(landscape.matches ? dx : dy);
  const now=performance.now();
  if(now-swipe.time>600 || across>60) {swipe=null;return;}
  if(up>=44 && up>across*1.4) {
@@ -241,7 +244,9 @@ for(const type of ['pointerup','pointercancel','lostpointercapture']) {
  cockpit.addEventListener(type,event=>{if(swipe?.id===event.pointerId) swipe=null;});
 }
 landscape.addEventListener('change',()=>{
- if(!landscape.matches && enabled) stopMotion('Glasses connected');
+ resetSwipe();
+ neutral=null;
+ sensorAt=0;
 });
 window.addEventListener('blur',resetSwipe);
 document.addEventListener('visibilitychange',()=>{
