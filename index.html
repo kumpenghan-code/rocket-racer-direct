@@ -6,18 +6,17 @@
 <meta name="theme-color" content="#101619">
 <meta name="referrer" content="no-referrer">
 <title>Rocket Racer Direct</title>
-<link rel="stylesheet" href="./style.css">
-<script type="module" src="./controller.js"></script>
+<link rel="stylesheet" href="./style.css?v=0.1.5">
+<script type="module" src="./controller.js?v=0.1.5"></script>
 </head>
 <body>
 <main>
 <header><p class="brand">ROCKET RACER</p><h1>Tilt controller</h1></header>
-<p id="status" class="status" role="status">Open Rocket Racer Direct on your glasses and tap Get pairing code.</p>
+<p id="status" class="status" role="status">Tap Get Pairing Code on the glasses, then enter the six digits.</p>
 <section id="manual">
 <label for="pair-link">Pairing code</label>
 <input id="pair-link" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Six digits">
 <button id="pair">Pair glasses</button>
-<p>You can also paste a controller link from Hi Rokid here.</p>
 </section>
 <section id="scan" hidden>
 <h2 id="qr-step" aria-live="polite">Pairing QR</h2>
@@ -30,11 +29,29 @@
 <button id="cancel" class="secondary">Cancel pairing</button>
 </section>
 <section id="drive" hidden>
-<div id="meter" aria-label="Steering position"><i></i></div>
-<p class="stance">Hold your phone comfortably and tilt left or right.</p>
+<div class="rotate">
+<div class="phone-icon" aria-hidden="true"></div>
+<h2>Turn your iPhone sideways</h2>
+</div>
+<div class="cockpit">
+<div id="wheel" class="wheel" aria-label="Steering wheel" role="group">
+<span class="grip grip-left" aria-hidden="true"></span>
+<span class="grip grip-right" aria-hidden="true"></span>
+<button id="drift" class="drive-button" disabled>Drift</button>
+<div class="wheel-center">
+<div id="gauges" class="gauges" hidden>
+<div class="speed"><span id="speed">0</span> <span class="unit">km/h</span></div>
+<meter id="charge" min="0" max="100" value="100" aria-label="Boost charge"></meter>
+</div>
 <button id="motion">Enable tilt</button>
+<div class="driving-actions">
 <button id="center" class="secondary" hidden>Recenter</button>
 <button id="pause" class="secondary" hidden>Pause</button>
+</div>
+</div>
+<button id="boost" class="drive-button" disabled>Boost</button>
+</div>
+</div>
 <button id="disconnect" class="quiet">Disconnect</button>
 </section>
 </main>

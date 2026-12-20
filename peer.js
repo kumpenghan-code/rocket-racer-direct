@@ -50,10 +50,14 @@ export async function gatherDescription(peer, description, timeout=9000) {
 
 export function acceptSteering(message, lastSequence) {
  if (typeof message!=='string' || message.length>80) return null;
- const match=/^S:([0-9]{1,10}):(-?[0-9]{1,4})$/.exec(message);
+ const match=/^S:([0-9]{1,10}):(-?[0-9]{1,4})(?::([0-3]))?$/.exec(message);
  if (!match) return null;
  const sequence=Number(match[1]), value=Number(match[2]);
- return sequence>lastSequence && Math.abs(value)<=1000 ? {sequence,steer:value/1000} : null;
+ if(sequence<=lastSequence || Math.abs(value)>1000) return null;
+ const input={sequence,steer:value/1000};
+ if(match[3]===undefined) return input;
+ const buttons=Number(match[3]);
+ return {...input,boost:Boolean(buttons&1),drift:Boolean(buttons&2)};
 }
 
 export function tiltReading(beta,gamma,angle) {

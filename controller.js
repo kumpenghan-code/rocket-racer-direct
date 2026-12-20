@@ -8,11 +8,28 @@ let peer, channel, pairingTimer, sending, wakeLock;
 let enabled=false, permissionCheck=false, neutral=null, priorAngle=null;
 let sensorValue=0, sensorAt=0, seq=0, ackAt=0, ackSequence=0;
 let qrCodes=[], qrIndex=0, compactQR=false;
+const landscape=matchMedia('(orientation: landscape)');
+const driveButtons=[get('boost'),get('drift')];
+const held=new Map();
+let wheelSupported=false;
 const status=message=>{if(get('status').textContent!==message) get('status').textContent=message;};
 
 function show(panel) {
  document.body.classList.toggle('show-qr',panel==='scan');
+ document.body.classList.toggle('show-drive',panel==='drive');
  for (const id of ['manual','scan','drive']) get(id).hidden=id!==panel;
+}
+
+function updateDriveButtons() {
+ for(const button of driveButtons) {
+  button.disabled=!enabled || !wheelSupported;
+  button.classList.toggle('held',held.has(button));
+ }
+}
+
+function resetButtons() {
+ held.clear();
+ updateDriveButtons();
 }
 
 function stopMotion(message) {
@@ -27,12 +44,14 @@ function stopMotion(message) {
  ackAt=0;
  get('motion').hidden=false;
  get('center').hidden=get('pause').hidden=true;
- get('meter').style.setProperty('--steer',0);
+ get('wheel').style.setProperty('--turn','0deg');
+ resetButtons();
  if(wasEnabled && channel?.readyState==='open') channel.send('P:'+seq);
  if(message) status(message);
 }
 
 function endPair(message) {
+ wheelSupported=false;
  stopMotion();
  clearTimeout(pairingTimer);
  const previousChannel=channel, previousPeer=peer;
@@ -40,6 +59,9 @@ function endPair(message) {
  peer=null;
  previousChannel?.close();
  previousPeer?.close();
+ get('gauges').hidden=true;
+ get('speed').textContent='0';
+ get('charge').value=100;
  get('pair').disabled=false;
  get('pair-link').value='';
  show('manual');
@@ -96,10 +118,21 @@ async function pair(value) {
     if(peer!==active) return;
     clearTimeout(pairingTimer);
     show('drive');
-    status('Glasses connected. Tap Enable tilt to start.');
+    status('Glasses connected');
    };
    incoming.onmessage=({data})=>{
     if(peer!==active || !enabled || typeof data!=='string') return;
+    const telemetry=/^F:([0-9]{1,3}):([0-9]{1,3})$/.exec(data);
+    if(telemetry && Number(telemetry[2])<=100) {
+     if(!wheelSupported) {
+      wheelSupported=true;
+      updateDriveButtons();
+     }
+     get('speed').textContent=telemetry[1];
+     get('charge').value=Number(telemetry[2]);
+     get('gauges').hidden=false;
+     return;
+    }
     const match=/^D:([0-9]{1,10})$/.exec(data);
     if(!match) return;
     const received=Number(match[1]);
@@ -147,11 +180,11 @@ function measure(event) {
  const tilt=raw-neutral;
  sensorValue=Math.sign(tilt)*Math.min(1,Math.max(0,(Math.abs(tilt)-2)/23));
  sensorAt=performance.now();
- get('meter').style.setProperty('--steer',sensorValue);
+ get('wheel').style.setProperty('--turn',sensorValue*8+'deg');
 }
 
 async function enableTilt() {
- if(permissionCheck || enabled || channel?.readyState!=='open') return;
+ if(permissionCheck || enabled || !landscape.matches || channel?.readyState!=='open') return;
  const active=channel;
  permissionCheck=true;
  get('motion').disabled=true;
@@ -159,8 +192,9 @@ async function enableTilt() {
   if(!window.DeviceOrientationEvent) throw Error('Open the controller in Safari on an iPhone with motion sensors.');
   if(typeof DeviceOrientationEvent.requestPermission==='function' &&
     await DeviceOrientationEvent.requestPermission()!=='granted') throw Error('Allow motion access in Safari to steer.');
-  if(active!==channel || document.hidden) return;
+  if(active!==channel || document.hidden || !landscape.matches) return;
   enabled=true;
+  updateDriveButtons();
   neutral=null;
   sensorAt=0;
   ackAt=0;
@@ -174,10 +208,14 @@ async function enableTilt() {
   }).catch(()=>{});
   sending=setInterval(()=>{
    const now=performance.now();
-   if(!sensorAt || now-sensorAt>inputLifetime) {status('Waiting for phone motion…');return;}
+   if(!sensorAt || now-sensorAt>inputLifetime) {resetButtons();status('Waiting for phone motion…');return;}
    if(active.readyState!=='open') return;
-   if(active.bufferedAmount<1024) active.send('S:'+(++seq)+':'+Math.round(sensorValue*1000));
-   status(ackAt && now-ackAt<1100 ? 'Steering live' : 'Waiting for the glasses to draw the race…');
+   if(active.bufferedAmount<1024) {
+    const flags=Number(held.has(get('boost')))+2*Number(held.has(get('drift')));
+    const steer='S:'+(++seq)+':'+Math.round(sensorValue*1000);
+    active.send(flags ? steer+':'+flags : steer);
+   }
+   status(ackAt && now-ackAt<1100 ? 'Steering live' : 'Waiting for the race…');
   },steeringInterval);
  } catch(error) {status(error.message || 'Motion access could not start.');}
  finally {permissionCheck=false;get('motion').disabled=false;}
@@ -192,6 +230,41 @@ get('disconnect').onclick=()=>endPair('Disconnected. Get a new code on the glass
 get('motion').onclick=enableTilt;
 get('center').onclick=()=>{neutral=null;};
 get('pause').onclick=()=>stopMotion('Paused. Tap Enable tilt to resume.');
+for(const button of driveButtons) {
+ const hold=id=>{
+  if(button.disabled || held.has(button)) return false;
+  held.set(button,id);
+  updateDriveButtons();
+  return true;
+ };
+ const release=id=>{
+  if(held.get(button)!==id) return;
+  held.delete(button);
+  updateDriveButtons();
+ };
+ button.addEventListener('pointerdown',event=>{
+  if(event.button===0 && hold(event.pointerId)) {
+   event.preventDefault();
+   button.setPointerCapture(event.pointerId);
+  }
+ });
+ for(const eventName of ['pointerup','pointercancel','lostpointercapture']) {
+  button.addEventListener(eventName,event=>release(event.pointerId));
+ }
+ const keyboardButton=event=>event.key===' ' || event.key==='Enter';
+ button.addEventListener('keydown',event=>{
+  if(keyboardButton(event)) {event.preventDefault();if(!event.repeat) hold(event.key);}
+ });
+ button.addEventListener('keyup',event=>{
+  if(keyboardButton(event)) {event.preventDefault();release(event.key);}
+ });
+ button.addEventListener('blur',()=>{if(typeof held.get(button)==='string') release(held.get(button));});
+ button.addEventListener('contextmenu',event=>event.preventDefault());
+}
+landscape.addEventListener('change',()=>{
+ if(!landscape.matches && enabled) stopMotion('Glasses connected');
+});
+window.addEventListener('blur',resetButtons);
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden && enabled) stopMotion('Paused. Tap Enable tilt to resume.');
 });

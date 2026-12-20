@@ -22,7 +22,160 @@ button.quiet{background:transparent;color:var(--muted);min-height:2.6rem}
 #qr-step{margin:.2rem 0;font-size:1.3rem}
 #qr-paging{display:grid;grid-template-columns:1fr 1fr;gap:.65rem}
 canvas{display:block;margin:auto;width:min(100%,29rem,69dvh);height:auto;image-rendering:pixelated}
-#meter{--steer:0;position:relative;min-height:2.25rem;border:1px solid #4d5d4d;border-radius:1rem;background:linear-gradient(90deg,#182922,#27372c,#182922);overflow:hidden}
-#meter::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px solid #829283}
-#meter i{position:absolute;top:50%;left:calc(50% + var(--steer)*45%);width:.92rem;height:.92rem;border-radius:50%;background:var(--lime);transform:translate(-50%,-50%)}
-@media (orientation:landscape) and (max-height:500px){main{padding-top:max(.65rem,env(safe-area-inset-top));width:min(100%,41rem)}h1{font-size:2.2rem}.status{margin:.65rem 0;min-height:0}#drive{grid-template-columns:repeat(3,1fr)}#meter,.stance{grid-column:1/-1}}
+@media (orientation: landscape) and (max-height: 500px) {
+ main { width: min(100%, 41rem); padding-top: max(.65rem, env(safe-area-inset-top)); }
+ h1 { font-size: 2.2rem; }
+ .status { margin: .65rem 0; min-height: 0; }
+}
+.show-drive {
+ background: radial-gradient(ellipse at 50% 50%, #23292c, #0b0e10 75%);
+}
+.show-drive main {
+ display: flex;
+ flex-direction: column;
+ width: min(100%, 62rem);
+ min-height: 100dvh;
+ padding: max(.45rem, env(safe-area-inset-top)) max(.9rem, env(safe-area-inset-right))
+  max(.35rem, env(safe-area-inset-bottom)) max(.9rem, env(safe-area-inset-left));
+}
+.show-drive header { display: none; }
+.show-drive .status {
+ margin: 0;
+ min-height: 1.5rem;
+ color: #c1cbd0;
+ font-size: .84rem;
+ text-align: center;
+}
+#drive { flex: 1; grid-template-rows: 1fr auto; gap: .2rem; }
+#disconnect { justify-self: center; padding: .35rem .7rem; min-height: 2rem; font-size: .78rem; }
+.rotate {
+ align-self: center;
+ justify-self: center;
+ display: grid;
+ justify-items: center;
+ gap: 1.25rem;
+ text-align: center;
+}
+.rotate h2 { font-size: clamp(1.35rem, 5.7vw, 2rem); margin: 0; }
+.phone-icon {
+ width: 4.5rem;
+ height: 2.65rem;
+ border: 2px solid var(--lime);
+ border-radius: .65rem;
+ box-shadow: 0 0 1.5rem #daff7627;
+ transform: rotate(-14deg);
+}
+.phone-icon::before {
+ content: "";
+ display: block;
+ height: .8rem;
+ margin: .82rem .35rem;
+ border-left: 2px solid var(--lime);
+}
+.cockpit { display: none; }
+@media (orientation: landscape) {
+ .rotate { display: none; }
+ .cockpit { display: grid; place-items: center; min-height: 0; }
+ .wheel {
+  --turn: 0deg;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(3.65rem, 1fr) minmax(8.8rem, 1.55fr) minmax(3.65rem, 1fr);
+  gap: clamp(.35rem, 2vw, 1rem);
+  width: min(98%, 41rem, max(27rem, 181dvh));
+  min-height: clamp(8rem, 58dvh, 17rem);
+  padding: .52rem clamp(1.8rem, 8vw, 4.7rem);
+  transform: rotate(var(--turn));
+  transition: transform 70ms linear;
+  user-select: none;
+  -webkit-user-select: none;
+ }
+ .wheel::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 4% 3%;
+  background: linear-gradient(135deg, #687179, #242a2f 24%, #0a0c0e 58%, #3d454a);
+  clip-path: polygon(0 5%, 15% 0, 27% 18%, 73% 18%, 85% 0, 100% 5%, 98% 93%, 85% 100%, 73% 83%, 27% 83%, 15% 100%, 2% 93%);
+ }
+ .wheel::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 11% 8%;
+  border: 1px solid #58646a;
+  background: repeating-linear-gradient(125deg, #191e21 0 2px, #1b2023 2px 4px);
+  border-radius: 22%;
+  box-shadow: inset 0 0 2rem #050607;
+ }
+ .grip {
+  position: absolute;
+  z-index: -1;
+  inset-block: 1%;
+  width: 13%;
+  border-radius: 30% 30% 38% 38%;
+  border: 1px solid #4c5559;
+  background: repeating-linear-gradient(0deg, #ffffff06 0 2px, transparent 2px 5px),
+   linear-gradient(90deg, #121516, #333b40 50%, #15191a);
+  box-shadow: 0 .3rem .55rem #060809, inset 0 0 .7rem #0c0f10;
+ }
+ .grip-left { left: 0; transform: rotate(-9deg); }
+ .grip-right { right: 0; transform: rotate(9deg); }
+ .drive-button {
+  justify-self: center;
+  width: 100%;
+  max-width: 7rem;
+  min-height: 3.5rem;
+  padding: .4rem .25rem;
+  border: 1px solid #7a8a8d;
+  border-radius: 1rem;
+  color: #f3f6f7;
+  font-size: clamp(.95rem, 2.7vw, 1.25rem);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .035em;
+  box-shadow: 0 .25rem 0 #070a0a, inset 0 1px #ffffff4d;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+ }
+ #drift { background: linear-gradient(#70423a, #452421); border-color: #ba7565; }
+ #boost { background: linear-gradient(#556d29, #2d4116); border-color: #afce65; }
+ .drive-button.held { transform: translateY(2px); box-shadow: inset 0 .2rem .5rem #0506079c; }
+ #drift.held { background: #b5523e; }
+ #boost.held { background: var(--lime); color: #18210e; }
+ .wheel-center {
+  align-self: center;
+  display: grid;
+  justify-items: center;
+  gap: .38rem;
+  padding: .45rem .3rem;
+  border: 1px solid #526069;
+  border-radius: .7rem;
+  background: linear-gradient(155deg, #141b1e, #0b0e10);
+  box-shadow: inset 0 0 .5rem #050607, 0 .2rem .5rem #090b0c;
+ }
+ .gauges { width: 88%; text-align: center; }
+ .speed { font: 800 clamp(1.4rem, 6dvh, 2.5rem)/1 ui-monospace, monospace; }
+ .unit { font: 650 .69rem/1 system-ui, sans-serif; color: #a0afb6; }
+ meter {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: .5rem;
+  margin-top: .4rem;
+ }
+ meter::-webkit-meter-bar { background: #242e2a; border: 0; border-radius: 2px; }
+ meter::-webkit-meter-optimum-value { background: var(--lime); }
+ meter::-moz-meter-bar { background: var(--lime); }
+ #motion { padding: .52rem .72rem; min-height: 2.75rem; white-space: nowrap; }
+ .driving-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem; }
+ .driving-actions:empty, .driving-actions:has([hidden] + [hidden]) { display: none; }
+ .driving-actions button { min-height: 2rem; padding: .27rem .43rem; font-size: .74rem; }
+}
+@media (orientation: landscape) and (max-width: 475px) {
+ .wheel { padding-inline: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) { .wheel { transition: none; } }
